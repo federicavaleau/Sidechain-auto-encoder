@@ -4,7 +4,7 @@
 #SBATCH --job-name=Synth_energy
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=192
-#SBATCH --time=13:00:00
+#SBATCH --time=14:00:00
 #SBATCH --output=jobfiles/slurms/Synth_energy%A_%a.out
 
 module purge
@@ -16,6 +16,6 @@ module load plotly.py/5.16.0-GCCcore-12.3.0
 module load matplotlib/3.7.2-gfbf-2023a
 module load tqdm/4.66.1-GCCcore-12.3.0
 cd $HOME/Sidechain-auto-encoder
-source sidechain-cpu/bin/activate
+source sidechain/bin/activate
 
 python amino/energy/struct_to_energy_multi.py --amino_idx $SLURM_ARRAY_TASK_ID

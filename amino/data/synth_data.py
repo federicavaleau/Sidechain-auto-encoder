@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from openmm import Vec3
 from openmm.app import Element, PDBFile, Topology
-from pymol import cmd
+#from pymol import cmd
 from tqdm import tqdm
 
 from amino.clustering.kmeans import plot_angle_distributions
@@ -32,36 +32,58 @@ def check_structure(structure, amino_acid, atom_order):
     topology.createStandardBonds()
     topology.createDisulfideBonds(positions)
 
-    pdb_string = StringIO()
-    PDBFile.writeFile(topology, positions, pdb_string)
-    pdb_string.seek(0)  # Reset buffer position
-    cmd.delete("all")
-    cmd.read_pdbstr(pdb_string.getvalue(), "molecule")
-    nb = len(cmd.get_model("molecule").bond)
-    if nb != topology.getNumBonds():
-        return False
+    bonds = list(topology.bonds())
+    bonded_pairs = {frozenset((b.atom1.index, b.atom2.index)) for b in bonds}
 
-    # Compute bonded pairs
-    bonded_pairs = set()
-    neighbors = defaultdict(list)
-    for bond in topology.bonds():
-        a1, a2 = bond.atom1, bond.atom2
-        bonded_pairs.add(frozenset({a1.index, a2.index}))
-        neighbors[a1].append(a2)
-        neighbors[a2].append(a1)
-
-    # Calculate clashes
     num_atoms = len(positions)
-    discard = False
+
+    # Geometry validation
     for i in range(num_atoms):
         for j in range(i + 1, num_atoms):
             distance = compute_distance(positions[i], positions[j])
-            if frozenset({i, j}) not in bonded_pairs and distance < 2.0:
+            pair = frozenset((i, j))
+
+            # Clash: non-bonded atoms too close
+            if pair not in bonded_pairs and distance < 2.0:
                 return False
-            if frozenset({i, j}) in bonded_pairs and distance > 3.0:
+
+            # Broken bond: bonded atoms too far
+            if pair in bonded_pairs and distance > 3.0:
                 return False
 
     return True
+
+
+    #pdb_string = StringIO()
+    #PDBFile.writeFile(topology, positions, pdb_string)
+    #pdb_string.seek(0)  # Reset buffer position
+    #cmd.delete("all")
+    #cmd.read_pdbstr(pdb_string.getvalue(), "molecule")
+    #nb = len(cmd.get_model("molecule").bond)
+    # if nb != topology.getNumBonds():
+    #     return False
+
+    # # Compute bonded pairs
+    # bonded_pairs = set()
+    # neighbors = defaultdict(list)
+    # for bond in topology.bonds():
+    #     a1, a2 = bond.atom1, bond.atom2
+    #     bonded_pairs.add(frozenset({a1.index, a2.index}))
+    #     neighbors[a1].append(a2)
+    #     neighbors[a2].append(a1)
+
+    # # Calculate clashes
+    # num_atoms = len(positions)
+    # discard = False
+    # for i in range(num_atoms):
+    #     for j in range(i + 1, num_atoms):
+    #         distance = compute_distance(positions[i], positions[j])
+    #         if frozenset({i, j}) not in bonded_pairs and distance < 2.0:
+    #             return False
+    #         if frozenset({i, j}) in bonded_pairs and distance > 3.0:
+    #             return False
+
+    # return True
 
 
 def create_synth_data(amino_acid, num_pertubed_samples=500000):

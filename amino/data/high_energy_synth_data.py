@@ -1,15 +1,32 @@
 import os
-
+import argparse
 import torch
 from numpy import amin
 
 from amino.data.datasets import LatentEvalDataset
 from amino.visualize.energy_dist import plot_energy_dist
 
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Filter the synthetic dataset using a PDB-energy percentile cutoff."
+    )
+    parser.add_argument(
+        "--percentile",
+        type=float,
+        default=5.0,
+        help="PDB energy percentile cutoff used to filter the synthetic dataset.",
+    )
+    return parser.parse_args()
+
+args = parse_args()
+pct = args.percentile / 100.0
+output_dir = f"dataset/synth/high_energy_{int(args.percentile)}"
+
 aminos = ["ARG", "LYS", "MET"]
 forces = ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
 latent_types = ["torsion_latents_dim1", "torsion_latents_dim2"]
-pct = 0.05
+#pct = 0.30
 for amino in aminos:
     pdb = LatentEvalDataset(
         amino,
@@ -46,10 +63,10 @@ for amino in aminos:
         key_to_col[force] = i
     energy = synth.energy.clone()[keep_mask]
     structs = synth.sidechain_positions[keep_mask]
-    os.makedirs("dataset/synth/high_energy/energy", exist_ok=True)
-    os.makedirs("dataset/synth/high_energy/data", exist_ok=True)
-    torch.save((key_to_col, energy), f"dataset/synth/high_energy/energy/{amino}.pt")
-    torch.save(structs, f"dataset/synth/high_energy/data/{amino}.pt")
+    os.makedirs(output_dir + "/energy", exist_ok=True)
+    os.makedirs(output_dir + "/data", exist_ok=True)
+    torch.save((key_to_col, energy), f"{output_dir}/energy/{amino}.pt")
+    torch.save(structs, f"{output_dir}/data/{amino}.pt")
     for latent_type in latent_types:
         latent_data = LatentEvalDataset(
             amino,
@@ -63,8 +80,8 @@ for amino in aminos:
             inf_filter=False,
             interpolate_energy=False,
         ).sidechain_latents[keep_mask]
-        os.makedirs(f"dataset/synth/high_energy/{latent_type}/", exist_ok=True)
-        torch.save(latent_data, f"dataset/synth/high_energy/{latent_type}/{amino}.pt")
+        os.makedirs(f"{output_dir}/{latent_type}/", exist_ok=True)
+        torch.save(latent_data, f"{output_dir}/{latent_type}/{amino}.pt")
 
     print(amino)
     print("PDB data:", pdb.energy.shape)

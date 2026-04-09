@@ -7,7 +7,8 @@ import numpy as np
 import torch
 from openmm import Vec3
 from openmm.app import Element, PDBFile, Topology
-from pymol import cmd
+# TODO: uncomment
+#from pymol import cmd
 from tqdm import tqdm
 
 from amino.data.datasets import SidechainDataset
@@ -52,10 +53,12 @@ def clean_structures(
         pdb_string = StringIO()
         PDBFile.writeFile(topology, positions, pdb_string)
         pdb_string.seek(0)  # Reset buffer position
-        cmd.delete("all")
-        cmd.read_pdbstr(pdb_string.getvalue(), "molecule")
-        nb = len(cmd.get_model("molecule").bond)
-        num_bonds.update([nb])
+        # TODO: uncomment
+        #cmd.delete("all")
+        #cmd.read_pdbstr(pdb_string.getvalue(), "molecule")
+        #nb = len(cmd.get_model("molecule").bond)
+        #num_bonds.update([nb])
+        nb = topology.getNumBonds()
 
         # Compute bonded pairs
         bonded_pairs = set()

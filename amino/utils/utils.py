@@ -437,9 +437,54 @@ def get_model(amino_acid, checkpoint_path="checkpoints", dim="*", return_type=Fa
     return model
 
 
+def load_model_from_checkpoint(checkpoint_path, return_type=False):
+    ckpt_file = checkpoint_path
+    if os.path.isdir(checkpoint_path):
+        low_rmsd = 1000
+        ckpt_file = None
+        for file in glob.glob(os.path.join(checkpoint_path, "**", "*[0-9].ckpt"), recursive=True):
+            rmsd = float(file.split("=")[-1][:-5])
+            if rmsd < low_rmsd:
+                low_rmsd = rmsd
+                ckpt_file = file
+        if ckpt_file is None:
+            raise FileNotFoundError(
+                f"No checkpoint files found under directory: {checkpoint_path}"
+            )
+        print(
+            f"Using best checkpoint within directory with metric {low_rmsd} at path:\n{ckpt_file}"
+        )
+    else:
+        print(f"Using explicit checkpoint path:\n{checkpoint_path}")
+    if "decoder" in ckpt_file:
+        model = DecoderLightning.load_from_checkpoint(checkpoint_path=ckpt_file)
+        type = "decoder"
+    elif "energy" in ckpt_file and "torsion" in ckpt_file:
+        model = EnergyPredictionModel.load_from_checkpoint(checkpoint_path=ckpt_file)
+        type = "energy"
+    elif "mapping" in ckpt_file:
+        model = MappingNetwork.load_from_checkpoint(checkpoint_path=ckpt_file)
+        type = "mapping"
+    else:
+        model = AutoencoderLightning.load_from_checkpoint(checkpoint_path=ckpt_file)
+        type = "ae"
+    if return_type:
+        return model, type
+    return model
+
+
 def create_clean_path(path):
     os.makedirs(path, exist_ok=True)
-    shutil.copy("pdbs/movie.py", path + "/")
+    #TODO: this is modified
+    # shutil.copy("pdbs/movie.py", path + "/")
+    # files = glob.glob(f"{path}/*.pdb")
+    # for f in files:
+    #     if "template" not in f:
+    #         os.remove(f)
+    movie_path = "pdbs/movie.py"
+    if os.path.exists(movie_path):
+        shutil.copy(movie_path, path + "/")
+
     files = glob.glob(f"{path}/*.pdb")
     for f in files:
         if "template" not in f:

@@ -27,6 +27,10 @@ force_names = {
     "PeriodicTorsionForce": "Torsion",
     "LJForce": "LJ",
     "CoulombForce": "Coulomb",
+    "HarmonicBondForce": "Bond energy", # added
+    "HarmonicAngleForce": "Angle energy", #added
+    "PeriodicTorsionForce": "Torsion energy", #added
+    "CustomBondForce": "Bond Energy" #added
 }
 
 

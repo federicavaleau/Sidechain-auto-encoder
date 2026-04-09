@@ -1,4 +1,6 @@
+import argparse
 import os
+from functools import partial
 
 import torch
 from matplotlib import pyplot as plt
@@ -217,16 +219,29 @@ def get_metrics(
     plt.close(fig)
 
 
-if __name__ == "__main__":
-    aminos = ["ARG", "GLN", "GLU", "LYS", "MET"]
-    aminos = ["MET", "LYS", "ARG"]
-    forces = ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
-    modes = ["full", "synth/high_energy"]
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--aminos", nargs="+", default=["MET", "LYS", "ARG"])
+    parser.add_argument("--modes", nargs="+", default=["full", "synth/high_energy"])
+    parser.add_argument("--lrs", nargs="+", type=float, default=[10, 1, 0.1, 0.001])
+    parser.add_argument("--models", nargs="+", default=["HAE"])
+    parser.add_argument("--eval-root", default="eval")
+    parser.add_argument("--torsion-energy-ckpt")
+    parser.add_argument("--torsion-decoder-ckpt")
+    parser.add_argument("--mapping-ckpt")
+    parser.add_argument("--hae-ckpt")
+    return parser.parse_args()
 
-    lrs = [10, 1, 0.1, 0.001]
+
+if __name__ == "__main__":
+    args = parse_args()
+    aminos = args.aminos
+    forces = ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
+    modes = args.modes
+    lrs = args.lrs
 
     calc_energy = True
-    path = "eval/"
+    path = args.eval_root
 
     for mode in modes:
         trainings_energy_path = f"dataset/{mode}/energy"
@@ -234,10 +249,11 @@ if __name__ == "__main__":
         for amino in aminos:
             print(amino)
 
-            # HAE model
-            if calc_energy:
+            if calc_energy and "HAE" in args.models:
                 latent_fn = sample_hypersphere
-                sample_fn = sample_low_energy_hae
+                sample_fn = partial(
+                    sample_low_energy_hae, checkpoint_path=args.hae_ckpt
+                )
                 evaluate_model(
                     amino,
                     latent_fn,
@@ -259,10 +275,13 @@ if __name__ == "__main__":
                     mode=mode,
                 )
 
-            # Torsion model
-            if calc_energy:
+            if calc_energy and "torsion" in args.models:
                 latent_fn = sample_torsion_angles
-                sample_fn = sample_low_energy_torsion
+                sample_fn = partial(
+                    sample_low_energy_torsion,
+                    energy_checkpoint_path=args.torsion_energy_ckpt,
+                    decoder_checkpoint_path=args.torsion_decoder_ckpt,
+                )
                 evaluate_model(
                     amino,
                     latent_fn,
@@ -274,20 +293,21 @@ if __name__ == "__main__":
                     mode=mode,
                 )
 
-            get_metrics(
-                amino,
-                lrs,
-                forces,
-                trainings_energy_path,
-                path,
-                type="torsion",
-                mode=mode,
-            )
+                get_metrics(
+                    amino,
+                    lrs,
+                    forces,
+                    trainings_energy_path,
+                    path,
+                    type="torsion",
+                    mode=mode,
+                )
 
-            # Mapping model
-            if calc_energy:
+            if calc_energy and "mapping" in args.models:
                 latent_fn = sample_hypersphere
-                sample_fn = sample_low_energy_mapping
+                sample_fn = partial(
+                    sample_low_energy_mapping, checkpoint_path=args.mapping_ckpt
+                )
                 evaluate_model(
                     amino,
                     latent_fn,
@@ -299,12 +319,62 @@ if __name__ == "__main__":
                     mode=mode,
                 )
 
-            get_metrics(
-                amino,
-                lrs,
-                forces,
-                trainings_energy_path,
-                path,
-                type="mapping",
-                mode=mode,
-            )
+                get_metrics(
+                    amino,
+                    lrs,
+                    forces,
+                    trainings_energy_path,
+                    path,
+                    type="mapping",
+                    mode=mode,
+                )
+
+            # # Torsion model
+            # if calc_energy:
+            #     latent_fn = sample_torsion_angles
+            #     sample_fn = sample_low_energy_torsion
+            #     evaluate_model(
+            #         amino,
+            #         latent_fn,
+            #         sample_fn,
+            #         lrs,
+            #         path,
+            #         forces,
+            #         type="torsion",
+            #         mode=mode,
+            #     )
+
+            # get_metrics(
+            #     amino,
+            #     lrs,
+            #     forces,
+            #     trainings_energy_path,
+            #     path,
+            #     type="torsion",
+            #     mode=mode,
+            # )
+
+            # # Mapping model
+            # if calc_energy:
+            #     latent_fn = sample_hypersphere
+            #     sample_fn = sample_low_energy_mapping
+            #     evaluate_model(
+            #         amino,
+            #         latent_fn,
+            #         sample_fn,
+            #         lrs,
+            #         path,
+            #         forces,
+            #         type="mapping",
+            #         mode=mode,
+            #     )
+
+            # get_metrics(
+            #     amino,
+            #     lrs,
+            #     forces,
+            #     trainings_energy_path,
+            #     path,
+            #     type="mapping",
+            #     mode=mode,
+            # )

@@ -4,9 +4,9 @@ num_workers: 16
 torsion: true
 epochs: 250
 num_folds: 5
-data_path: "dataset/synth/high_energy/data"
-latent_path: "dataset/synth/high_energy/torsion_latents_dim1"
-energy_path: "dataset/synth/high_energy/energy"
+#data_path: "dataset/synth/high_energy_50/data"
+#latent_path: "dataset/synth/high_energy_50/torsion_latents_dim1"
+#energy_path: "dataset/synth/high_energy_50/energy"
 force: ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
 iqr_filter_energy: False
 interpolate_energy: False

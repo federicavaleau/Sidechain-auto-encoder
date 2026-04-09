@@ -5,7 +5,7 @@ import torch
 import torch.nn.functional as F
 from torch.optim.lr_scheduler import LambdaLR
 
-from amino.utils.utils import get_model
+from amino.utils.utils import get_model, load_model_from_checkpoint
 
 
 def lr_lambda(current_step, constant_steps, total_steps):
@@ -19,10 +19,15 @@ def lr_lambda(current_step, constant_steps, total_steps):
         return 0.5 * (1 + math.cos(math.pi * progress))
 
 
-def sample_low_energy_hae(latent, amino, iter=500, lr=0.01, mode="full"):
-    model = get_model(
-        amino, f"checkpoints/{mode}/HAEdecoder/_ratio_0.75", dim=latent.shape[1]
-    )
+def sample_low_energy_hae(
+    latent, amino, iter=500, lr=0.01, mode="full", checkpoint_path=None
+):
+    if checkpoint_path is None:
+        model = get_model(
+            amino, f"checkpoints/{mode}/HAEdecoder/_ratio_0.75", dim=latent.shape[1]
+        )
+    else:
+        model = load_model_from_checkpoint(checkpoint_path)
     model.eval()
     model.freeze()
     train_mean, train_std = model.mean.cuda(), model.std.cuda()
@@ -70,12 +75,26 @@ def sample_low_energy_hae(latent, amino, iter=500, lr=0.01, mode="full"):
     return steps, e_steps
 
 
-def sample_low_energy_torsion(angles, amino, iter=500, lr=0.005, mode="full"):
-    model = get_model(amino, f"checkpoints/{mode}/torsion_energy")
+def sample_low_energy_torsion(
+    angles,
+    amino,
+    iter=500,
+    lr=0.005,
+    mode="full",
+    energy_checkpoint_path=None,
+    decoder_checkpoint_path=None,
+):
+    if energy_checkpoint_path is None:
+        model = get_model(amino, f"checkpoints/{mode}/torsion_energy")
+    else:
+        model = load_model_from_checkpoint(energy_checkpoint_path)
     model.eval()
     model.freeze()
 
-    decoder = get_model(amino, f"checkpoints/{mode}/torsion_decoder")
+    if decoder_checkpoint_path is None:
+        decoder = get_model(amino, f"checkpoints/{mode}/torsion_decoder")
+    else:
+        decoder = load_model_from_checkpoint(decoder_checkpoint_path)
     decoder.eval()
     decoder.freeze()
     train_mean, train_std = model.mean.cuda(), model.std.cuda()
@@ -143,12 +162,17 @@ def sample_low_energy_torsion(angles, amino, iter=500, lr=0.005, mode="full"):
     return steps, e_steps
 
 
-def sample_low_energy_mapping(latent, amino, iter=500, lr=0.01, mode="full"):
-    model = get_model(
-        amino,
-        f"checkpoints/{mode}/mapping_network/",
-        dim=latent.flatten(start_dim=1).shape[1],
-    )
+def sample_low_energy_mapping(
+    latent, amino, iter=500, lr=0.01, mode="full", checkpoint_path=None
+):
+    if checkpoint_path is None:
+        model = get_model(
+            amino,
+            f"checkpoints/{mode}/mapping_network/",
+            dim=latent.flatten(start_dim=1).shape[1],
+        )
+    else:
+        model = load_model_from_checkpoint(checkpoint_path)
     model.eval()
     model.freeze()
     train_mean, train_std = model.mean.cuda(), model.std.cuda()

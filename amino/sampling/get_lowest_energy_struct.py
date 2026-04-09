@@ -1,3 +1,5 @@
+import argparse
+
 import torch
 
 from amino.data.datasets import (
@@ -8,13 +10,25 @@ from amino.data.datasets import (
 )
 from amino.utils.utils import create_clean_path, write_pdb
 
-top_k = 5
-aminos = ["ARG", "LYS", "MET"]
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--aminos", nargs="+", default=["ARG", "LYS", "MET"])
+    parser.add_argument("--modes", nargs="+", default=["full", "synth/high_energy"])
+    parser.add_argument("--lrs", nargs="+", type=float, default=[10, 1])
+    parser.add_argument("--eval-root", default="eval")
+    parser.add_argument("--models", nargs="+", default=["HAE", "torsion", "mapping"])
+    return parser.parse_args()
+
+
+args = parse_args()
+top_k = args.top_k
+aminos = args.aminos
 forces = ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
-modes = ["full", "synth/high_energy"]
-lrs = [10, 1]
-eval_path = "eval/"
-models = ["HAE", "torsion", "mapping"]
+modes = args.modes
+lrs = args.lrs
+eval_path = args.eval_root
+models = args.models
 for amino in aminos:
     for mode in modes:
         print(amino, mode)
@@ -35,7 +49,7 @@ for amino in aminos:
             original_energy.sum(dim=1), k=5, largest=False, sorted=True
         )
         store_path = f"pdbs/low_energy/{amino}/{mode}"
-        # create_clean_path(store_path)
+        #create_clean_path(store_path)
         for i, idx in enumerate(idxs):
             struct = dataset.sidechain_positions[idx]
             struct_energy = original_energy[idx]
