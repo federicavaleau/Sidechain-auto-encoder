@@ -3,7 +3,7 @@ batch_size: 4096
 num_workers: 8
 torsion_dim: 2
 epochs: 200
-num_folds: 2
+num_folds: 5
 data_path: "./dataset/backbone_tensors"
 # energy_path: "./dataset/backbone_tensors/energy"
 decoder: true

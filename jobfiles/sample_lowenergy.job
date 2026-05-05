@@ -1,0 +1,152 @@
+#!/bin/bash
+
+#SBATCH --partition=gpu_h100
+#SBATCH --gpus=1
+#SBATCH --job-name=lowenergyeval
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --time=20:00:00
+#SBATCH --output=jobfiles/slurms/low_energy_eval_%A.out
+
+module purge
+export PYTHONNOUSERSITE=1
+export PIP_USER=0
+
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a-CUDA-12.1.1
+module load scikit-learn/1.3.1-gfbf-2023a
+module load plotly.py/5.16.0-GCCcore-12.3.0
+module load matplotlib/3.7.2-gfbf-2023a
+
+cd $HOME/Sidechain-auto-encoder/
+virtualenv sidechain
+source sidechain/bin/activate
+
+
+# python amino/sampling/evaluate_energy.py \
+#  --aminos MET  \
+#  --modes synth/high_energy_90 \
+#  --models mapping \
+#  --eval-root eval/met_mapping_90 \
+#  --mapping-ckpt /home/fvaleau/Sidechain-auto-encoder/checkpoints/synth/high_energy/mapping_network/20260322183118128076
+
+
+# python amino/sampling/evaluate_energy.py \
+#   --aminos MET \
+#   --modes synth/high_energy_90 \
+#   --models torsion \
+#   --eval-root eval/met_torsion_90 \
+#   --torsion-energy-ckpt /home/fvaleau/Sidechain-auto-encoder/checkpoints/synth/high_energy/torsion_energy/20260322182545939737 \
+#   --torsion-decoder-ckpt /home/fvaleau/Sidechain-auto-encoder/checkpoints/synth/high_energy/torsion_decoder/20260322182323544861
+
+
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_50 \
+  --models mapping \
+  --eval-root eval/met_mapping_50
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_50 \
+  --models mapping \
+  --eval-root eval/arg_mapping_50
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_50 \
+  --models mapping \
+  --eval-root eval/lys_mapping_50
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_50 \
+  --models torsion \
+  --eval-root eval/met_torsion_50
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_50 \
+  --models torsion \
+  --eval-root eval/arg_torsion_50   
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_50 \
+  --models torsion \
+  --eval-root eval/lys_torsion_50
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_70 \
+  --models mapping \
+  --eval-root eval/met_mapping_70
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_70 \
+  --models mapping \
+  --eval-root eval/arg_mapping_70
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_70 \
+  --models mapping \
+  --eval-root eval/lys_mapping_70
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_70 \
+  --models torsion \
+  --eval-root eval/met_torsion_70
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_70 \
+  --models torsion \
+  --eval-root eval/arg_torsion_70   
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_70 \
+  --models torsion \
+  --eval-root eval/lys_torsion_70
+
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_90 \
+  --models mapping \
+  --eval-root eval/met_mapping_90
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_90 \
+  --models mapping \
+  --eval-root eval/arg_mapping_90
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_90 \
+  --models mapping \
+  --eval-root eval/lys_mapping_90
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos MET \
+  --modes synth/high_energy_90 \
+  --models torsion \
+  --eval-root eval/met_torsion_90
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos ARG \
+  --modes synth/high_energy_90 \
+  --models torsion \
+  --eval-root eval/arg_torsion_90   
+
+python amino/sampling/get_lowest_energy_struct.py \
+  --aminos LYS \
+  --modes synth/high_energy_90 \
+  --models torsion \
+  --eval-root eval/lys_torsion_90

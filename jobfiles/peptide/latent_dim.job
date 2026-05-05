@@ -1,0 +1,51 @@
+#!/bin/bash
+
+#SBATCH --partition=gpu_h100
+#SBATCH --gpus=1
+#SBATCH --job-name=latent_dim_peptide
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=3:00:00
+#SBATCH --output=jobfiles/slurms/latent_dim_peptide_%A_%a.out
+
+module purge
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a-CUDA-12.1.1
+module load scikit-learn/1.3.1-gfbf-2023a
+module load plotly.py/5.16.0-GCCcore-12.3.0
+module load matplotlib/3.7.2-gfbf-2023a
+module load tqdm/4.66.1-GCCcore-12.3.0
+
+cd $HOME/Sidechain-auto-encoder
+source sidechain/bin/activate
+
+python - <<'PY'
+import os
+import torch
+from amino.data.datasets import SidechainDataset
+
+data_path = "dataset/backbone_len9/data"
+out_dim1 = "dataset/backbone_len9/torsion_latents_dim1"
+out_dim2 = "dataset/backbone_len9/torsion_latents_dim2"
+os.makedirs(out_dim1, exist_ok=True)
+os.makedirs(out_dim2, exist_ok=True)
+
+data = SidechainDataset("GLY", data_path=data_path, fixed_O=False)
+
+angles = data.torsion_angles
+sin_vals = torch.sin(angles)
+cos_vals = torch.cos(angles)
+sin_3vals = torch.sin(3 * angles)
+cos_3vals = torch.cos(3 * angles)
+
+latents_dim1 = torch.cat((sin_vals, cos_vals), dim=-1)
+latents_dim2 = torch.cat((sin_vals, cos_vals, sin_3vals, cos_3vals), dim=-1)
+
+torch.save(latents_dim1, f"{out_dim1}/GLY.pt")
+torch.save(latents_dim2, f"{out_dim2}/GLY.pt")
+
+print("angles shape:", tuple(angles.shape))
+print("dim1 shape:", tuple(latents_dim1.shape))
+print("dim2 shape:", tuple(latents_dim2.shape))
+PY

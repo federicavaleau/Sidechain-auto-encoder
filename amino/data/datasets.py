@@ -220,17 +220,26 @@ class LatentDataset(Dataset):
             self.force_types = force_types
             self.energy_dim = self.energy.shape[1]
 
-            # Calculate all torsion angles
-            self.torsion_atom_order = torsion_atom_order(
-                self.amino_acid, self.atom_order
-            )
-            self.torsion_angles = torsion_angles(
-                self.amino_acid, self.sidechain_positions, self.atom_order
-            )
-            self.num_angles = self.torsion_angles.shape[1]
-            assert self.num_angles == len(
-                self.torsion_atom_order
-            ), f"Number of side-chain torsion angles in dataset {len(self.torsion_atom_order)} doesn't match template {self.num_angles}"
+            # Calculate torsions. GLY is used as the backbone-only peptide mode.
+            if self.amino_acid != "GLY":
+                self.torsion_atom_order = torsion_atom_order(
+                    self.amino_acid, self.atom_order
+                )
+                self.torsion_angles = torsion_angles(
+                    self.amino_acid, self.sidechain_positions, self.atom_order
+                )
+                self.num_angles = self.torsion_angles.shape[1]
+                assert self.num_angles == len(
+                    self.torsion_atom_order
+                ), f"Number of side-chain torsion angles in dataset {len(self.torsion_atom_order)} doesn't match template {self.num_angles}"
+            else:
+                phi, psi = get_phi_psi(self.sidechain_positions)
+                phi_trimmed = phi[:, 1:]
+                psi_trimmed = psi[:, :-1]
+                interleaved = torch.stack((phi_trimmed, psi_trimmed), dim=2)
+                self.torsion_angles = interleaved.reshape(phi.shape[0], -1)
+                self.num_angles = self.torsion_angles.shape[1]
+                self.torsion_atom_order = [torch.nan]
 
             assert (
                 self.energy.shape[0]
@@ -412,17 +421,26 @@ class LatentEvalDataset(Dataset):
             self.force_types = force_types
             self.energy_dim = self.energy.shape[1]
 
-            # Calculate all torsion angles
-            self.torsion_atom_order = torsion_atom_order(
-                self.amino_acid, self.atom_order
-            )
-            self.torsion_angles = torsion_angles(
-                self.amino_acid, self.sidechain_positions, self.atom_order
-            )
-            self.num_angles = self.torsion_angles.shape[1]
-            assert self.num_angles == len(
-                self.torsion_atom_order
-            ), f"Number of side-chain torsion angles in dataset {len(self.torsion_atom_order)} doesn't match template {self.num_angles}"
+            # Calculate torsions. GLY is used as the backbone-only peptide mode.
+            if self.amino_acid != "GLY":
+                self.torsion_atom_order = torsion_atom_order(
+                    self.amino_acid, self.atom_order
+                )
+                self.torsion_angles = torsion_angles(
+                    self.amino_acid, self.sidechain_positions, self.atom_order
+                )
+                self.num_angles = self.torsion_angles.shape[1]
+                assert self.num_angles == len(
+                    self.torsion_atom_order
+                ), f"Number of side-chain torsion angles in dataset {len(self.torsion_atom_order)} doesn't match template {self.num_angles}"
+            else:
+                phi, psi = get_phi_psi(self.sidechain_positions)
+                phi_trimmed = phi[:, 1:]
+                psi_trimmed = psi[:, :-1]
+                interleaved = torch.stack((phi_trimmed, psi_trimmed), dim=2)
+                self.torsion_angles = interleaved.reshape(phi.shape[0], -1)
+                self.num_angles = self.torsion_angles.shape[1]
+                self.torsion_atom_order = [torch.nan]
 
             assert (
                 self.energy.shape[0]

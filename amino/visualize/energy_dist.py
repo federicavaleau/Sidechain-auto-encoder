@@ -30,7 +30,8 @@ force_names = {
     "HarmonicBondForce": "Bond energy", # added
     "HarmonicAngleForce": "Angle energy", #added
     "PeriodicTorsionForce": "Torsion energy", #added
-    "CustomBondForce": "Bond Energy" #added
+    "CustomBondForce": "Bond Energy", #added
+    "TotalEnergy": "Total energy",
 }
 
 

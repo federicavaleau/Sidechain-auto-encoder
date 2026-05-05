@@ -36,15 +36,25 @@ def clean_structures(
         # Rebuild topology using worker globals
         topology = Topology()
         chain = topology.addChain()
-        residue = topology.addResidue(amino_acid, chain)
-
-        _ = [
-            topology.addAtom(name, elem, residue)
-            for name, elem in zip(
-                atom_order,
-                [Element.getBySymbol(name[0]) for name in atom_order],
-            )
-        ]
+        if amino_acid == "GLY":
+            if len(atom_order) % 4 != 0:
+                raise ValueError(
+                    "Backbone GLY mode expects atom_order to be a multiple of 4 "
+                    "with repeated N, CA, C, O atoms."
+                )
+            for atom_idx, name in enumerate(atom_order):
+                if atom_idx % 4 == 0:
+                    residue = topology.addResidue(amino_acid, chain)
+                topology.addAtom(name, Element.getBySymbol(name[0]), residue)
+        else:
+            residue = topology.addResidue(amino_acid, chain)
+            _ = [
+                topology.addAtom(name, elem, residue)
+                for name, elem in zip(
+                    atom_order,
+                    [Element.getBySymbol(name[0]) for name in atom_order],
+                )
+            ]
 
         positions = [Vec3(*pos) for pos in structure]
         topology.createStandardBonds()

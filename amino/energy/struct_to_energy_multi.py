@@ -4,6 +4,7 @@ import os
 import threading
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import Manager
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -22,6 +23,20 @@ _worker_globals = {
     "atom_names": None,
     "platform": "CPU",
 }
+
+
+class CoordinateDataset:
+    """
+    Minimal dataset wrapper for direct coordinate tensors such as peptide backbones.
+    """
+
+    def __init__(self, positions, atom_order, amino_acid="GLY"):
+        self.sidechain_positions = positions
+        self.atom_order = atom_order
+        self.amino_acid = amino_acid
+
+    def __len__(self):
+        return self.sidechain_positions.shape[0]
 
 
 def init_worker(atom_names, amino_acid):
@@ -170,6 +185,34 @@ def calculate_energy(
     return energy_dict
 
 
+def load_coordinate_dataset(data_path, amino_acid="GLY"):
+    """
+    Load either a SidechainDataset-style directory or a direct tensor file.
+    """
+    if os.path.isdir(data_path):
+        return SidechainDataset(amino_acid, data_path, fixed_O=(amino_acid != "GLY"))
+
+    positions = torch.load(data_path, weights_only=True).cpu()
+    if positions.ndim != 3 or positions.shape[-1] != 3:
+        raise ValueError(
+            f"Expected coordinate tensor of shape [N, A, 3], got {tuple(positions.shape)}"
+        )
+
+    if amino_acid == "GLY":
+        if positions.shape[1] % 4 != 0:
+            raise ValueError(
+                "Backbone tensors must contain 4 atoms per residue in N, CA, C, O order"
+            )
+        num_residues = positions.shape[1] // 4
+        atom_order = ["N", "CA", "C", "O"] * num_residues
+    else:
+        raise ValueError(
+            "Direct tensor loading currently supports backbone-style GLY datasets only"
+        )
+
+    return CoordinateDataset(positions=positions, atom_order=atom_order, amino_acid=amino_acid)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Run kmeans_energy for given amino acids."
@@ -179,33 +222,71 @@ if __name__ == "__main__":
     parser.add_argument(
         "--amino_idx", type=int, default=-1, help="Index of amino to proces"
     )
+    parser.add_argument(
+        "--data_path",
+        type=str,
+        default="dataset/synth/data",
+        help="Directory with <AMINO>.pt files or a direct coordinate tensor file",
+    )
+    parser.add_argument(
+        "--output_path",
+        type=str,
+        default=None,
+        help="Output file to save (key_to_col, energy_tensor)",
+    )
+    parser.add_argument(
+        "--amino_acid",
+        type=str,
+        default=None,
+        help="Amino acid / residue label. Use GLY for peptide backbone tensors.",
+    )
+    parser.add_argument(
+        "--max_workers",
+        type=int,
+        default=None,
+        help="Number of worker processes",
+    )
+    parser.add_argument(
+        "--minimize_steps",
+        type=int,
+        default=0,
+        help="OpenMM energy minimization steps before evaluating energies",
+    )
 
     # Parse arguments
     args = parser.parse_args()
 
-    # Extract arguments
-    amino_idx = args.amino_idx
+    # Keep the original amino-index path for sidechain datasets, but allow
+    # direct backbone tensor files such as dataset/backbone_tensors/peptides_len9.pt.
+    if args.amino_acid is not None:
+        amino = args.amino_acid.upper()
+    else:
+        amino_idx = args.amino_idx
+        aminos = ["ARG", "LYS", "MET", "GLU", "GLN", "GLY"]
+        amino = aminos[amino_idx]
 
-    # Run the kmeans_energy function for each amino acid
-    aminos = ["ARG", "LYS", "MET", "GLU", "GLN", "GLY"]
-    amino = aminos[amino_idx]
     print(amino)
 
-    data_path = "dataset/synth/data"
-    dataset = SidechainDataset(amino, data_path, fixed_O=True)
-    energies = calculate_energy(dataset, max_workers=None)
+    dataset = load_coordinate_dataset(args.data_path, amino_acid=amino)
+    energies = calculate_energy(
+        dataset,
+        max_workers=args.max_workers,
+        minimize_steps=args.minimize_steps,
+    )
     tensor = torch.tensor(list(energies.values()), dtype=torch.float32).T
     key_to_col = {key: idx for idx, key in enumerate(energies.keys())}
-    torch.save((key_to_col, tensor), f"dataset/synth/energy/{amino}.pt")
+    if args.output_path is None:
+        output_path = f"dataset/synth/energy/{amino}.pt"
+    else:
+        output_path = args.output_path
 
-    energy_path = "dataset/synth/energy"
-    key_to_col, energy = torch.load(f"{energy_path}/{amino}.pt")
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    torch.save((key_to_col, tensor), output_path)
+
     labels = [None]
-    fig = plot_energy_dist(
-        key_to_col,
-        [energy],
-        labels,
-        iqr=True,
-    )
-    fig.suptitle(f"{amino} Energy Distribution Synthetic Dataset", fontsize=14)
-    fig.savefig(f"results/synth/dataset/energy_dist_{amino}.pdf", bbox_inches="tight")
+    fig = plot_energy_dist(key_to_col, [tensor], labels, iqr=True)
+    title_stem = Path(args.data_path).stem
+    fig.suptitle(f"{amino} Energy Distribution {title_stem}", fontsize=14)
+    results_path = Path("results") / "energy"
+    results_path.mkdir(parents=True, exist_ok=True)
+    fig.savefig(results_path / f"energy_dist_{title_stem}.pdf", bbox_inches="tight")

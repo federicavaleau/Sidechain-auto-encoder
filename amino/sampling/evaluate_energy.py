@@ -46,6 +46,9 @@ def evaluate_samples(
         samples, pred_energies, lrs, clash_metrics
     ):
         print(f"Learning rate: {lr}")
+        if sample.shape[0] == 0:
+            print("zero valid structs")
+            continue
         try:
             create_clean_path(f"{path}/{lr}")
             torch.save(sample, f"{path}/{lr}/{amino}.pt")
@@ -72,7 +75,7 @@ def evaluate_samples(
                 (new_key_to_col, all_energy, pred_energy, clash_metric),
                 f"{path}/{lr}/energy_results.pt",
             )
-        except IndexError:
+        except (IndexError, RuntimeError):
             print("zero valid structs")
 
 
