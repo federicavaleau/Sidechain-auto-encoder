@@ -1,22 +1,59 @@
-**/__pycache__
-*.pyc
+# Python
 __pycache__/
-# checkpoints/
-dataset/
-# pdbs/
-wandb/
-*.pdb
-# *.pdf
-*.pt
-# *.ckpt
-*.txt
-results/
-!results/**/*.py
-*.out
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Local environments
 sidechain/
+sidechain2/
 sidechain-cpu/
-pdbfixer/
+.venv/
+venv/
+env/
+
+# Large/generated data and model artifacts
+/dataset/
+dataset.zip
+checkpoints/
+pdbs/
+eval/
+eval_peptide/
+wandb/
 lightning_logs/
+
+# Generated figures/results.
+# Keep plotting code under results/, but do not commit generated outputs by default.
+figures/
+results/*
+!results/
+!results/**/*.py
+!results/**/README*
+
+# Cluster/log outputs
+jobfiles/slurms/
+jobfiles/jobfiles/slurms/
+slurm-*.out
+*.out
+
+# Binary/scientific outputs
+*.pt
+*.ckpt
+*.pdb
+*.pdf
+*.png
+*.gif
+*.mp4
+*.npy
+*.npz
+
+# Local vendored dependencies; install these separately.
+pdbfixer/
+torch_kdtree/
+
+# Misc scratch files
+*.txt
+*.zip
 kd_tree_test/
 mnist_representatives/
-eval/
