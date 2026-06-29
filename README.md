@@ -1,153 +1,497 @@
-# Efficient energy guided sampling of realistic amino acid side-chain conformations via latent space representations
-**Master Thesis Rens den Braber**
+# Learning Molecular Energy Landscapes for Energy Guided Protein Conformation Sampling
 
-**University of Amsterdam**
+This repository contains code for energy-guided sampling of amino-acid side chains, peptide backbones, and full length-9 peptides. The project compares torsion, hybrid, and hyperspherical autoencoder representations for side-chain sampling, then extends the torsion-token representation to transformer-based full-peptide models.
 
-https://github.com/user-attachments/assets/fe12926d-32c7-4d39-aaf9-ee6963b60332
 
-## Overview
-This repository contains the code associated with the thesis Efficient energy guided sampling of realistic amino acid side-chain conformations via latent space representations.
-```
-📦 Sidechain-auto-encoder
-├─ amino (Main code)
-├─ checkpoints (Trainend model checkpoints)
-├─ configs (Config files with network training hyperparameters)
-├─ jobfiles (Jobfiles to be used when training on Snellius)
-└─ results (stores results + code to generate figures/tabes)
-```
-[Dataset download link](https://zenodo.org/records/16752382?token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImQxYjU2YWFiLTkwYjAtNDMzMi1hMzY3LThhMTliNmVlNTYzOCIsImRhdGEiOnt9LCJyYW5kb20iOiI1NWMxZDE4M2U4ZGJkYTkyODU1ZjFjODk0OGFlOGM4YSJ9.XrKTJIJoXhWWdV499T1v1D-Xax5I_sesEPqcJleJGNcHHbL-pMIfKTgi64iDTh_tG0Sy8GnQjyaoB9TY6IpLUg)
+## Repository layout
 
-Some naming conventions in the code are slightly different from the thesis:
+```text
+amino/
+  data/        Dataset preprocessing and synthetic-data generation
+  energy/      OpenMM energy calculation utilities
+  models/      Side-chain, backbone, and full-peptide models
+  sampling/    Energy-guided sampling and sample selection
+  visualize/   Figure-generation scripts
 
-Code: Thesis
+configs/
+  full/        Side-chain models trained on PDB-derived data
+  synth/       Side-chain models trained on synthetic/high-energy data
+  backbone.yaml
 
-full dataset: PDB dataset 
-
-synth dataset: unfiltered synthetic dataset
-
-synth/high_energy: filtered synthetic dataset
-
-mapping network: hybrid model
-
-## Instalation
-First, clone this repository, then run the following commands.
-A Snellius installation job file can be found [here](jobfiles/install_env.job)
-1. **Create a new conda environment**:  
-   ```sh
-   conda create --yes --name sidechain python=3.10 numpy matplotlib 
-   conda activate sidechain
-   conda install wandb scikit-learn plotly openmm pandas seaborn --channel conda-forge 
-   pip install typing_extensions
-   pip install -e .
-   ```
-
-2. **Install PyTorch with CUDA support**:  
-   ```sh
-   pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-   ```
-
-3. **Install PyTorch Lightning**:  
-   ```sh
-   conda install lightning -c conda-forge
-   ```
-
-4. **Install Torch KD-Tree**: 
-   ```sh
-   git clone https://github.com/thomgrand/torch_kdtree
-   cd torch_kdtree
-   git submodule init
-   git submodule update
-   pip install .
-   ```
-   (Instructions for compiling extra dimensions can be found [here](https://github.com/thomgrand/torch_kdtree)
-   
-6. **Install PDB fixer**: 
-   ```sh
-   git clone https://github.com/openmm/pdbfixer.git
-   cd pdbfixer/
-   python setup.py install
-   ```
-## Dataset
-Unfortunately, the side-chain dataset is not yet publicly available, but it will be shared later.
-If you're interested, please feel free to reach out.
-
-Generating the synthetic dataset can be done by running:
-```sh
-python amino/data/synth_data.py
+jobfiles/
+  dataset/     Dataset preprocessing jobs
+  energy/      OpenMM energy calculation jobs
+  full/        PDB side-chain training jobs
+  synth/       Synthetic side-chain training jobs
+  peptide/     Backbone training/sampling jobs
+  *.job        Full-peptide transformer, CV, sampling, and initialization jobs
 ```
 
-Calculating the openMM energy for the synthetic and PDB datasets is done using these commands:
-With amino_idx specifying the index of the amino acid in this list ["ARG", "LYS", "MET", "GLU", "GLN"] to be ran.
-```sh
-python amino/clustering/grid.py --amino_idx 0
-python amino/energy/struct_to_energy_multi.py --amino_idx 0
+## Installation
+
+First, clone this repository, then run the following commands. A Snellius
+installation job file can be found in jobfiles/install_env.job.
+
+Create a new conda environment:
+
+```bash
+conda create --yes --name sidechain python=3.10 numpy matplotlib
+conda activate sidechain
+conda install wandb scikit-learn plotly openmm pandas seaborn --channel conda-forge
+pip install typing_extensions
+pip install -e .
 ```
-On Snellius, these scripts can easily be run using the following commands: 
-```sh
-   sbatch --array=0-2 jobfiles/energy/grid_energy.job
-   sbatch --array=0-2 jobfiles/energy/synth_energy.job
+
+Install PyTorch with CUDA support:
+
+```bash
+pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
 ```
-### Filtering the synthetic dataset
-Filtering the synthetic dataset to exclude the lowest energy conformations can be done by running:
-```sh
-python amino/data/high_energy_synth_data.py
+
+Install PyTorch Lightning:
+
+```bash
+conda install lightning -c conda-forge
 ```
-### Extract HAE latents & interpolate energy
-After training the HAE encoder-decoder model (see next section), the latents extracted using these models are needed to train the second decoder. They can then also be used to extend the energy calculated dataset using interpolation.
-For this run the following commands:
-```sh
-# Generate latents
-python amino/data/generate_latents.py
-# Interpolate energy
-python amino/energy/interpolate_energy.py
-# Evaluate interpolation
-python amino/energy/test_interpolation.py
+
+Install Torch KD-Tree:
+
+```bash
+git clone https://github.com/thomgrand/torch_kdtree
+cd torch_kdtree
+git submodule init
+git submodule update
+pip install .
 ```
-## Training the models
-Training these models is best done on the Snellius supercomputer using an H100; the following commands can be used, and the job files referenced in these commands contain the Python script to run when not on Snellius. These commands will train the Arginine, Lysine, and Methionine models.
-```sh
-# HAE encoder-decoder:
+
+Instructions for compiling extra dimensions can be found in the
+[Torch KD-Tree repository](https://github.com/thomgrand/torch_kdtree).
+
+Install PDB fixer:
+
+```bash
+git clone https://github.com/openmm/pdbfixer.git
+cd pdbfixer/
+python setup.py install
+```
+
+## 1. Side-chain experiments
+
+These experiments compare side-chain representations on PDB-derived and synthetic datasets:
+
+- torsion model
+- hybrid/mapping model
+- hyperspherical autoencoder variants
+
+### Dataset processing
+
+The preprocessed dataset should be placed in `dataset/`. First download the
+dataset from Zenodo:
+
+```text
+https://zenodo.org/records/16752382?token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImQxYjU2YWFiLTkwYjAtNDMzMi1hMzY3LThhMTliNmVlNTYzOCIsImRhdGEiOnt9LCJyYW5kb20iOiI1NWMxZDE4M2U4ZGJkYTkyODU1ZjFjODk0OGFlOGM4YSJ9.XrKTJIJoXhWWdV499T1v1D-Xax5I_sesEPqcJleJGNcHHbL-pMIfKTgi64iDTh_tG0Sy8GnQjyaoB9TY6IpLUg
+```
+
+After download, place the archive at the repository root and extract it so that
+the following paths exist:
+
+```text
+dataset/full/data/ARG.pt
+dataset/full/data/LYS.pt
+dataset/full/data/MET.pt
+```
+
+The synthetic side-chain dataset can be generated from the PDB-derived
+side-chain tensors using:
+
+```bash
+sbatch jobfiles/dataset/sidechain_synth.job
+```
+
+This writes synthetic side-chain conformations and torsion latent files under:
+
+```text
+dataset/synth/data/
+dataset/synth/torsion_latents_dim1/
+dataset/synth/torsion_latents_dim2/
+```
+
+OpenMM energies are then calculated separately for the PDB-derived and
+synthetic side-chain datasets.
+
+PDB-derived side-chain energy calculation:
+
+```bash
+sbatch --array=0-2 jobfiles/energy/sidechain_pdb_energy.job
+```
+
+This runs `amino/clustering/kmeans.py`, selects representative PDB-derived
+side-chain conformations in torsion space, calculates OpenMM energy terms, and
+writes:
+
+```text
+dataset/full/energy/<AMINO>.pt
+dataset/full/torsion_latents_dim1/<AMINO>.pt
+dataset/full/torsion_latents_dim2/<AMINO>.pt
+```
+
+Synthetic side-chain energy calculation:
+
+```bash
+sbatch --array=0-2 jobfiles/energy/sidechain_synth_energy.job
+```
+
+This runs `amino/energy/struct_to_energy_multi.py` and writes:
+
+```text
+dataset/synth/energy/<AMINO>.pt
+```
+
+The filtered/high-energy synthetic datasets used for synthetic-model training
+can be generated selecting the cutoff percentile:
+
+```bash
+python amino/data/high_energy_synth_data.py --percentile 90
+```
+
+or, on Snellius:
+
+```bash
+sbatch jobfiles/dataset/sidechain_filter_synth.job
+```
+
+This writes filtered synthetic datasets such as:
+
+```text
+dataset/synth/high_energy_50/
+dataset/synth/high_energy_70/
+dataset/synth/high_energy_90/
+```
+
+
+### Training
+
+For training the different models on PDB dataset run:
+
+```bash
 sbatch --array=0-2 jobfiles/full/HAE.job
-sbatch --array=0-2 jobfiles/synth/HAE.job
-
-# HAE encoder-decoder no uniformity loss:
 sbatch --array=0-2 jobfiles/full/HAE_no_uni.job
-sbatch --array=0-2 jobfiles/synth/HAE_no_uni.job
-
-# HAE second decoder (requires latents to be extracted, see previous section):
+sbatch --array=0-2 jobfiles/full/HAE_decoder.job
 sbatch --array=0-2 jobfiles/full/HAE_decoder_energy.job
-sbatch --array=0-2 jobfiles/synth/HAE_decoder_energy.job
-
-# Torsion decoder:
+sbatch --array=0-2 jobfiles/full/HAE_energy_predictor.job
 sbatch --array=0-2 jobfiles/full/torsion_decoder.job
-sbatch --array=0-2 jobfiles/synth/torsion_decoder.job
-
-# Torsion energy predictor with periodicity:
-sbatch --array=0-2 jobfiles/full/torsion_energy_predictor_dim2.job
-sbatch --array=0-2 jobfiles/synth/torsion_energy_predictor_dim2.job
-
-# Torsion energy predictor without periodicity:
 sbatch --array=0-2 jobfiles/full/torsion_energy_predictor_dim1.job
-sbatch --array=0-2 jobfiles/synth/torsion_energy_predictor_dim1.job
-
-# Hybrid network:
+sbatch --array=0-2 jobfiles/full/torsion_energy_predictor_dim2.job
 sbatch --array=0-2 jobfiles/full/mapping/mapping.job
+```
+
+For synthetic side-chain dataset:
+
+```bash
+sbatch --array=0-2 jobfiles/synth/HAE.job
+sbatch --array=0-2 jobfiles/synth/HAE_no_uni.job
+sbatch --array=0-2 jobfiles/synth/HAE_decoder.job
+sbatch --array=0-2 jobfiles/synth/HAE_decoder_energy.job
+sbatch --array=0-2 jobfiles/synth/HAE_energy_predictor.job
+sbatch --array=0-2 jobfiles/synth/torsion_decoder.job
+sbatch --array=0-2 jobfiles/synth/torsion_energy_predictor_dim1.job
+sbatch --array=0-2 jobfiles/synth/torsion_energy_predictor_dim2.job
 sbatch --array=0-2 jobfiles/synth/mapping/mapping.job
 ```
-## Evaluating the trained models
-The Hybrid and Torsion angle networks will already be evaluated during the training runs. The HAE networks, on the other hand, as they are also evaluated on random latents, require the following script to be run:
-```sh
-python amino/eval_model.py
+
+The `HAE_decoder`, `HAE_decoder_energy`, and `HAE_energy_predictor` jobs are
+second-stage HAE jobs. They require precomputed `HAE_latents` for the matching
+dataset, for example `dataset/full/HAE_latents/` or
+`dataset/synth/high_energy_90/HAE_latents/`. The torsion and mapping jobs do
+not require these HAE latent files.
+
+### Sampling and evaluation
+
+
+Representative jobs:
+
+```bash
+sbatch jobfiles/sample_lowenergy.job
 ```
-## Sampling energy-minimized side-chain conformations:
-The following script will generate samples and evaluate the sampling process:
-```sh
-# Samples 5 examples using each model and writes them to a PDB
-python amino/sampling/sample_lr.py
-# Samples 2000 structures and evaluates their energy using openMM
-python amino/sampling/evaluate_energy.py
-# Finds the lowest energy structures and writes them to PDB files
-python amino/sampling/get_lowest_energy_struct.py
+
+This runs `amino/sampling/evaluate_energy.py` for the torsion and hybrid models
+on the PDB-derived dataset and the `dataset/synth/high_energy_90` filtered
+synthetic dataset, then calls
+`amino/sampling/get_lowest_energy_struct.py` to export the lowest-energy sampled
+structures.
+
+
+## 2. Backbone experiments
+
+Backbone experiments use `GLY` as a backbone-only peptide representation. Each
+peptide residue is represented using only the backbone atoms `N`, `CA`, `C`, and
+`O`.
+
+### Dataset processing
+
+The backbone workflow uses the same downloaded PDB archive described in the
+side-chain section. After extracting the dataset, the raw PDB files should be
+available under:
+
+```text
+dataset/pdb/
 ```
-## Generate figures/tables
-The code for generating the figures and tables used in the thesis can be found in the results folder.
+
+The backbone preprocessing step extracts chain `P` from each PDB file, keeps
+only backbone atoms, groups peptides by length, and writes length-specific
+tensors. For the length-9 backbone experiments, run:
+
+```bash
+sbatch jobfiles/dataset/backbone_len9_preprocess.job
+```
+
+This creates:
+
+```text
+dataset/backbone_tensors/peptides_len9.pt
+dataset/backbone_tensors/peptides_len9.txt
+dataset/backbone_len9/data/GLY.pt
+dataset/backbone_len9/data/GLY_sequences.txt
+```
+
+OpenMM energies for the length-9 backbone tensors are calculated with:
+
+```bash
+sbatch jobfiles/energy/peptides_len9_energy.job
+```
+
+This writes:
+
+```text
+dataset/backbone_len9/energy/GLY.pt
+```
+
+Finally, generate the torsion latent representations used by the torsion
+decoder and torsion energy predictor:
+
+```bash
+sbatch jobfiles/peptide/latent_dim.job
+```
+
+This writes:
+
+```text
+dataset/backbone_len9/torsion_latents_dim1/GLY.pt
+dataset/backbone_len9/torsion_latents_dim2/GLY.pt
+```
+
+After these steps, the expected training layout is:
+
+```text
+dataset/backbone_len9/
+  data/GLY.pt
+  energy/GLY.pt
+  torsion_latents_dim1/GLY.pt
+  torsion_latents_dim2/GLY.pt
+```
+
+
+Relevant config:
+
+```text
+configs/backbone.yaml
+```
+
+Training jobs:
+
+```bash
+sbatch jobfiles/peptide/torsion_decoder.job
+sbatch jobfiles/peptide/torsion_energy_predictor_dim1.job
+sbatch jobfiles/peptide/torsion_energy_predictor_dim2.job
+sbatch jobfiles/peptide/mapping.job
+```
+
+Sampling jobs:
+
+```bash
+sbatch jobfiles/peptide/sample_lowenergy.job
+sbatch jobfiles/peptide/sample_lowenergy_torsion.job
+```
+
+## 3. Full-peptide experiments
+
+The full-peptide model represents each residue as a torsion token containing periodic torsion features, a torsion-validity mask, residue identity, and position embedding.
+
+Main models:
+
+```text
+amino/models/PeptideEnergyPredictor.py      Predicts peptide-level LJ, Coulomb, torsion terms
+amino/models/PeptideCoordinateDecoder.py    Transformer-encoder coordinate regressor
+amino/models/PeptideTransformer.py          Denoising torsion-token transformer; kept for reference
+```
+
+### Dataset processing
+
+Generate full-peptide torsion tokens:
+
+```bash
+sbatch jobfiles/dataset/full_peptide_preprocess.job
+```
+
+Calculate PDB full-peptide OpenMM energies:
+
+```bash
+sbatch --array=0-2 jobfiles/energy/full_peptide_len9_energy.job
+```
+
+Generate synthetic full-peptide conformations:
+
+```bash
+sbatch jobfiles/dataset/full_peptide_synth.job
+```
+
+Calculate synthetic full-peptide energies:
+
+```bash
+sbatch --array=0-5 jobfiles/energy/synth_full_peptide_len9_energy.job
+```
+
+Filter synthetic full peptides by PDB-energy percentile and LJ/IQR criteria:
+
+```bash
+sbatch jobfiles/dataset/high_energy_synth_full_peptides.job
+python amino/data/filter_full_peptides_by_lj.py
+```
+
+### Training
+
+Single-run full-peptide models:
+
+```bash
+sbatch jobfiles/full_peptide_energy_predictor.job
+sbatch jobfiles/full_peptide_decoder.job
+```
+
+Cross-validation training:
+
+```bash
+sbatch --array=0-19 jobfiles/full_peptide_cv.job
+```
+### Sampling
+
+Best cross-validation model sampling over learning-rate/step grids:
+
+```bash
+sbatch --array=0-17%4 jobfiles/full_peptide_sampling_cv_best.job
+```
+
+Sampling with perturbed initialization:
+
+```bash
+sbatch --array=0-1 jobfiles/perturbed_peptides.job
+```
+
+Sampling from straight GLY9 initialization with optional clash penalty grids:
+
+```bash
+sbatch --array=0-71%8 jobfiles/straight_gly9_clash_grid.job
+```
+
+Timing-only sampling:
+
+```bash
+sbatch jobfiles/full_peptide_sampling_timing.job
+```
+
+The sampler supports:
+
+```text
+--init_mode dataset   Use dataset torsions
+--init_mode random    Random torsions
+--init_mode single    Single initialization dataset, e.g. straight GLY9
+--clash_weight        Optional differentiable non-bonded clash penalty
+--clash_frequency     Frequency for applying the clash penalty
+--clash_cutoff        Non-bonded clash cutoff
+--clash_tau           Smoothness parameter for the clash penalty
+```
+
+## 4. Figures
+
+The main thesis figures can be regenerated after the corresponding datasets,
+training outputs, sampling outputs, and evaluation files have been created.
+All commands should be run from the repository root.
+
+Side-chain synthetic realism RMSD grid:
+
+```bash
+python amino/visualize/plot_realism_rmsd_grid.py \
+  --results_root results/synth \
+  --output_path figures/SynthRealism_RMSD_Grid_LargeFont_SharedY.pdf
+```
+
+Side-chain recall curves for the best sampled models:
+
+```bash
+python results/visualize/figures/recall_plot.py
+```
+
+This writes:
+
+```text
+figures/BestModels_RecallAtK_AminoColors.pdf
+```
+
+Full-peptide initial-to-final RMSD heatmaps:
+
+```bash
+python amino/visualize/plot_initial_final_rmsd_heatmaps.py \
+  --sample_root pdbs/low_energy/full_peptide_cv_best_sampling \
+  --figure_output figures/FullPeptide_InitialFinal_RMSD_Heatmaps.pdf \
+  --table_output figures/FullPeptide_InitialFinal_RMSD_Statistics.tsv
+```
+
+Backbone energy distributions:
+
+```bash
+python amino/visualize/plot_peptide_energy_four_panel.py \
+  --energy_patterns dataset/backbone_len9/energy/GLY.pt \
+  --labels "Backbone PDB" \
+  --title "Length-9 Backbone Energy Distributions" \
+  --output_path figures/Backbone_Energy_Distributions_FourPanel.pdf
+```
+
+Full-peptide PDB and synthetic energy distributions:
+
+```bash
+python amino/visualize/plot_peptide_energy_four_panel.py \
+  --energy_patterns \
+    "dataset/full_peptides/energy/peptides_len9_shard*.pt" \
+    "dataset/synth/full_peptides/energy/peptides_len9_synth_200k_shard*.pt" \
+  --labels "PDB" "Synthetic" \
+  --title "Full-Peptide Energy Distributions" \
+  --output_path figures/FullPeptide_PDB_Synthetic_Energy_Distributions_FourPanel.pdf
+```
+
+Predicted versus OpenMM energy for the best full-peptide CV models, together
+with the energy-term learning-rate grid:
+
+```bash
+python amino/visualize/plot_best_cv_predicted_vs_openmm.py \
+  --sample_root pdbs/low_energy/full_peptide_cv_best_sampling \
+  --combined_output figures/BestCVModels_Predicted_vs_OpenMM_Energy_FullRange.pdf \
+  --grid_output figures/BestCVModels_EnergyTerms_LearningRates_Grid_FullRange.pdf \
+  --full_range
+```
+
+Recall of generated full-peptide conformations:
+
+```bash
+python amino/visualize/plot_generated_recall_at_fixed_topk.py \
+  --generated_pdb_root pdbs/low_energy/full_peptide_cv_best_sampling/pdb/lr0.001_steps200 \
+  --generated_synth_root pdbs/low_energy/full_peptide_cv_best_sampling/synth_lj1000_iqr/lr0.001_steps200 \
+  --output_path figures/BestCVModels_GeneratedPeptides_RecallTop10Top50.pdf \
+  --output_tsv figures/BestCVModels_GeneratedPeptides_RecallTop10Top50.tsv
+```
+
+Cumulative mean energy of the top-100 full-peptide conformations:
+
+```bash
+python amino/visualize/plot_topk_mean_energy_with_generated.py \
+  --output_path figures/Peptide_Top100_CumulativeMeanEnergy_BestGenerated.pdf \
+  --output_tsv figures/Peptide_Top100_CumulativeMeanEnergy_BestGenerated.tsv
+```
