@@ -6,6 +6,7 @@
 #SBATCH --time=14:00:00
 #SBATCH --output=jobfiles/slurms/energy_peptides9_%j.out
 
+set -euo pipefail
 
 module purge
 module load 2023
@@ -19,9 +20,10 @@ module load tqdm/4.66.1-GCCcore-12.3.0
 cd $HOME/Sidechain-auto-encoder
 source sidechain/bin/activate
 
-srun python amino/energy/struct_to_energy_multi.py \
-  --data_path dataset/backbone_tensors/peptides_len9.pt \
-  --amino_acid GLY \
-  --output_path dataset/backbone_tensors/energy/peptides.pt \
-  --max_workers 16
+mkdir -p dataset/backbone_len9/energy
 
+srun python amino/energy/struct_to_energy_multi.py \
+  --data_path dataset/backbone_len9/data/GLY.pt \
+  --amino_acid GLY \
+  --output_path dataset/backbone_len9/energy/GLY.pt \
+  --max_workers 16

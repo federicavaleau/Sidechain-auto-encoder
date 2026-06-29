@@ -28,6 +28,7 @@ lightning_logs/
 figures/
 results/*
 !results/
+!results/**/
 !results/**/*.py
 !results/**/README*
 

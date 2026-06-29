@@ -1,3 +1,4 @@
+import argparse
 import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -142,4 +143,36 @@ def process_all_pdbs_batched(folder_path, output_dir, max_workers=8, batch_size=
 
 
 if __name__ == "__main__":
-    process_all_pdbs_batched("dataset/pdb", "dataset/backbone_tensors", max_workers=8)
+    parser = argparse.ArgumentParser(
+        description="Extract peptide backbone tensors from PDB files."
+    )
+    parser.add_argument(
+        "--pdb-dir",
+        default="dataset/pdb",
+        help="Directory containing input PDB files.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="dataset/backbone_tensors",
+        help="Directory where peptides_len<K>.pt and peptides_len<K>.txt are written.",
+    )
+    parser.add_argument(
+        "--max-workers",
+        type=int,
+        default=8,
+        help="Number of worker processes.",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=100,
+        help="Number of PDB files per worker batch.",
+    )
+    args = parser.parse_args()
+
+    process_all_pdbs_batched(
+        args.pdb_dir,
+        args.output_dir,
+        max_workers=args.max_workers,
+        batch_size=args.batch_size,
+    )

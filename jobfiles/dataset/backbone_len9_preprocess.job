@@ -1,0 +1,31 @@
+#!/bin/bash
+
+#SBATCH --partition=genoa
+#SBATCH --job-name=backbone_len9_preprocess
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=03:00:00
+#SBATCH --output=jobfiles/slurms/backbone_len9_preprocess_%j.out
+
+set -euo pipefail
+
+module purge
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a
+module load tqdm/4.66.1-GCCcore-12.3.0
+
+cd "$HOME/Sidechain-auto-encoder"
+source sidechain/bin/activate
+
+# Input: extracted PDB files under dataset/pdb/.
+# Output: length-grouped backbone tensors under dataset/backbone_tensors/.
+python amino/data/backbone.py \
+  --pdb-dir dataset/pdb \
+  --output-dir dataset/backbone_tensors \
+  --max-workers 16
+
+# Training jobs use GLY as the pseudo-residue name for backbone-only peptides.
+mkdir -p dataset/backbone_len9/data
+cp dataset/backbone_tensors/peptides_len9.pt dataset/backbone_len9/data/GLY.pt
+cp dataset/backbone_tensors/peptides_len9.txt dataset/backbone_len9/data/GLY_sequences.txt
