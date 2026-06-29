@@ -5,8 +5,8 @@ VAE: false
 HAE: true
 epochs: 800
 name: "HAE"
-data_path: "dataset/synth/high_energy/data"
-latent_path: "dataset/synth/high_energy/HAE_latents"
+data_path: "dataset/synth/high_energy_90/data"
+latent_path: "dataset/synth/high_energy_90/HAE_latents"
 hidden_dims: "[1024, 256, 128]"
 latent_dim: 0
 lr: 0.002

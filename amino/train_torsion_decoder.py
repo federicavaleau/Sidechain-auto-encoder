@@ -44,7 +44,9 @@ def run_cross_validation(
     config["output_dim"] = dataset.num_atoms * 3
     print(config)
 
-    if "synth/high_energy" in config["data_path"]:
+    if "synth/high_energy_" in config["data_path"]:
+        mode = "synth/" + config["data_path"].split("synth/")[1].split("/")[0]
+    elif "synth/high_energy" in config["data_path"]:
         mode = "synth/high_energy"
     elif "synth" in config["data_path"]:
         mode = "synth"

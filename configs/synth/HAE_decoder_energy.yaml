@@ -5,9 +5,9 @@ VAE: false
 HAE: true
 epochs: 800
 name: "HAE"
-data_path: "dataset/synth/high_energy/data"
-latent_path: "dataset/synth/high_energy/HAE_latents"
-energy_path: "dataset/synth/high_energy/energy"
+data_path: "dataset/synth/high_energy_90/data"
+latent_path: "dataset/synth/high_energy_90/HAE_latents"
+energy_path: "dataset/synth/high_energy_90/energy"
 force_types: ["PeriodicTorsionForce", "LJForce", "CoulombForce"]
 iqr_filter_energy: False
 interpolate_energy: False

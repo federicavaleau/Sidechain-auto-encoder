@@ -4,7 +4,7 @@ num_workers: 16
 VAE: false
 HAE: true
 epochs: 800
-data_path: "./dataset/synth/high_energy/data"
+data_path: "./dataset/synth/high_energy_90/data"
 hidden_dims: "[1024, 256, 128]"
 latent_dim: 0
 lr: 0.001

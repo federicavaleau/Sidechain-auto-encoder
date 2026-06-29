@@ -1,0 +1,26 @@
+#!/bin/bash
+
+#SBATCH --partition=genoa
+#SBATCH --job-name=sidechain_synth
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=12:00:00
+#SBATCH --output=jobfiles/slurms/sidechain_synth_%j.out
+
+set -euo pipefail
+
+module purge
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a
+module load scikit-learn/1.3.1-gfbf-2023a
+module load plotly.py/5.16.0-GCCcore-12.3.0
+module load matplotlib/3.7.2-gfbf-2023a
+module load tqdm/4.66.1-GCCcore-12.3.0
+
+cd "$HOME/Sidechain-auto-encoder"
+source sidechain/bin/activate
+
+# Generate synthetic side-chain conformations from the PDB-derived side-chain
+# tensors in dataset/full/data. Outputs are written under dataset/synth/.
+python amino/data/synth_data.py

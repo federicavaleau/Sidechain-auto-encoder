@@ -24,4 +24,4 @@ aminos=("ARG" "LYS" "MET" "GLU" "GLN")
 amino="${aminos[$SLURM_ARRAY_TASK_ID]}"
 
 
-srun python amino/train_energy_predictor.py --config configs/synth/torsion_energy_predictor_dim2.yaml --amino_acid "$amino" --data_path "dataset/synth/high_energy_90/data" --latent_path "dataset/synth/high_energy_90/torsion_latents_dim2" --energy_path "dataset/synth/high_energy_90/energy"
+srun python amino/train_energy_predictor.py --config_file configs/synth/torsion_energy_predictor_dim2.yaml --amino_acid "$amino" --data_path "dataset/synth/high_energy_90/data" --latent_path "dataset/synth/high_energy_90/torsion_latents_dim2" --energy_path "dataset/synth/high_energy_90/energy"

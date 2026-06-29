@@ -32,11 +32,13 @@ models = args.models
 for amino in aminos:
     for mode in modes:
         print(amino, mode)
+        dataset_root = f"dataset/{mode}"
+        mode_label = mode.replace("/", "_")
         dataset = LatentEvalDataset(
             amino,
-            f"dataset/{mode.split('/')[0]}/data",
-            f"dataset/{mode.split('/')[0]}/torsion_latents_dim1",
-            f"dataset/{mode.split('/')[0]}/energy",
+            f"{dataset_root}/data",
+            f"{dataset_root}/torsion_latents_dim1",
+            f"{dataset_root}/energy",
             force_types=forces,
             iqr_filter_energy=True,
             normalize_energy=True,
@@ -53,7 +55,7 @@ for amino in aminos:
         for i, idx in enumerate(idxs):
             struct = dataset.sidechain_positions[idx]
             struct_energy = original_energy[idx]
-            f_name = f"data_{mode.split('/')[0]}_"
+            f_name = f"data_{mode_label}_"
             # for energy, norm_energy in zip(struct_energy, dataset.energy[idx]):
             #     f_name += f"{energy:.2f}_^{norm_energy:.2f}^_"
             f_name += f"{i}_{struct_energy.sum():.2f}_^{norm_energy[idx].sum():.2f}^"
@@ -88,7 +90,7 @@ for amino in aminos:
                     )
                     for i, idx in enumerate(idxs):
                         struct = samples[idx]
-                        f_name = f"sample_{mode.split('/')[0]}_model_{model}_lr_{lr}_"
+                        f_name = f"sample_{mode_label}_model_{model}_lr_{lr}_"
                         # for energy, norm_energy in zip(
                         #     all_energy[idx], norm_all_energy[idx]
                         # ):

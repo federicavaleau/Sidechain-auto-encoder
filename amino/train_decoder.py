@@ -69,7 +69,9 @@ def main(config):
     else:
         type += "_no_energy"
     post_fix = f"_ratio_{config['border_ratio']}"
-    if "synth/high_energy" in config["data_path"]:
+    if "synth/high_energy_" in config["data_path"]:
+        mode = "synth/" + config["data_path"].split("synth/")[1].split("/")[0]
+    elif "synth/high_energy" in config["data_path"]:
         mode = "synth/high_energy"
     elif "synth" in config["data_path"]:
         mode = "synth"

@@ -1,0 +1,32 @@
+#!/bin/bash
+
+#SBATCH --partition=genoa
+#SBATCH --job-name=sidechain_filter_synth
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --time=02:00:00
+#SBATCH --output=jobfiles/slurms/sidechain_filter_synth_%j.out
+
+set -euo pipefail
+
+module purge
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a
+module load scikit-learn/1.3.1-gfbf-2023a
+module load plotly.py/5.16.0-GCCcore-12.3.0
+module load matplotlib/3.7.2-gfbf-2023a
+module load tqdm/4.66.1-GCCcore-12.3.0
+
+cd "$HOME/Sidechain-auto-encoder"
+source sidechain/bin/activate
+
+# Filter the synthetic side-chain dataset using PDB-energy percentile cutoffs.
+# Requires:
+#   dataset/full/energy/<AMINO>.pt
+#   dataset/synth/energy/<AMINO>.pt
+# Outputs:
+#   dataset/synth/high_energy_<PERCENTILE>/
+python amino/data/high_energy_synth_data.py --percentile 50
+python amino/data/high_energy_synth_data.py --percentile 70
+python amino/data/high_energy_synth_data.py --percentile 90

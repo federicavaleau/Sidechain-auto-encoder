@@ -24,4 +24,4 @@ aminos=("ARG" "LYS" "MET" "GLU" "GLN")
 amino="${aminos[$SLURM_ARRAY_TASK_ID]}"
 
 
-srun python amino/train_decoder.py --config configs/full/HAE_decoder_energy.yaml --amino_acid "$amino"
+srun python amino/train_decoder.py --config_file configs/full/HAE_decoder_energy.yaml --amino_acid "$amino"

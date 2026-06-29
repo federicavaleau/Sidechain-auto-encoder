@@ -24,5 +24,5 @@ aminos=("ARG" "LYS" "MET" "GLU" "GLN")
 amino="${aminos[$SLURM_ARRAY_TASK_ID]}"
 
 
-srun python amino/train_mapping_network.py --config configs/synth/mapping/mapping_encoder.yaml --amino_acid "$amino" --data_path "dataset/synth/high_energy_90/data" --energy_path "dataset/synth/high_energy_90/energy"
+srun python amino/train_mapping_network.py --config_file configs/synth/mapping/mapping_encoder.yaml --amino_acid "$amino" --data_path "dataset/synth/high_energy_90/data" --energy_path "dataset/synth/high_energy_90/energy"
 

@@ -2,11 +2,9 @@ import numpy as np
 import torch
 from matplotlib import pyplot as plt
 
-from amino.data.datasets import LatentEvalDataset
-
 aminos = ["ARG", "LYS", "MET"]
-modes = ["full", "synth/high_energy"]
-dataset_names = {"full": "PDB", "synth/high_energy": "Synth"}
+modes = ["full", "synth/high_energy_90"]
+dataset_names = {"full": "PDB", "synth/high_energy_90": "Synth"}
 eval_path = "eval/"
 models = ["HAE", "torsion", "mapping"]
 model_label = {"HAE": "HAE", "torsion": "Torsion", "mapping": "Hybrid"}
@@ -15,8 +13,8 @@ ks = np.arange(1, 2001, 10)
 relevance_cutoffs = [10, 50]
 
 amino_colors = {"ARG": "#4C72B0", "LYS": "#DD292F", "MET": "#298F44"}
-mode_markers = {"full": ",", "synth/high_energy": ","}
-mode_linestyles = {"full": "--", "synth/high_energy": "-."}
+mode_markers = {"full": ",", "synth/high_energy_90": ","}
+mode_linestyles = {"full": "--", "synth/high_energy_90": "-."}
 
 
 def precision_recall_at_k(true_sorted, pred_sorted, ks, relevant_cutoff):
