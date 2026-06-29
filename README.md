@@ -494,3 +494,8 @@ python amino/visualize/plot_topk_mean_energy_with_generated.py \
   --output_path figures/Peptide_Top100_CumulativeMeanEnergy_BestGenerated.pdf \
   --output_tsv figures/Peptide_Top100_CumulativeMeanEnergy_BestGenerated.tsv
 ```
+
+## Credits
+
+The side-chain implementation in this repository is modified from
+[X-lab-3D/Sidechain-auto-encoder](https://github.com/X-lab-3D/Sidechain-auto-encoder).
