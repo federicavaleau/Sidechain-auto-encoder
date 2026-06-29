@@ -1,0 +1,77 @@
+#!/bin/bash
+
+#SBATCH --partition=gpu_h100
+#SBATCH --gpus=1
+#SBATCH --job-name=full_peptide_decoder
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=24:00:00
+#SBATCH --output=jobfiles/slurms/full_peptide_decoder_%j.out
+
+module purge
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a-CUDA-12.1.1
+module load scikit-learn/1.3.1-gfbf-2023a
+module load plotly.py/5.16.0-GCCcore-12.3.0
+module load matplotlib/3.7.2-gfbf-2023a
+module load tqdm/4.66.1-GCCcore-12.3.0
+cd $HOME/Sidechain-auto-encoder
+source sidechain/bin/activate
+
+# python amino/train_peptide_decoder.py \
+#   --data_path dataset/full_peptides/processed/peptides_len9_tokens.pt \
+#   --zip_path dataset/pdb.zip \
+#   --template_path dataset/template_full_aa.pdb \
+#   --chain_id P \
+#   --batch_size 64 \
+#   --num_workers 8 \
+#   --epochs 300 \
+#   --d_model 256 \
+#   --nhead 8 \
+#   --num_layers 6 \
+#   --dim_feedforward 1024 \
+#   --dropout 0.1 \
+#   --lr 1e-4 \
+#   --weight_decay 1e-4 \
+#   --project "Peptide decoder" \
+#   --group "len9_full_peptides" \
+#   --name "baseline_decoder"
+
+
+# python amino/train_peptide_decoder.py \
+#   --data_path dataset/synth/high_energy_5/full_peptides/processed/peptides_len9_synth_200k.pt \
+#   --zip_path dataset/pdb.zip \
+#   --template_path dataset/template_full_aa.pdb \
+#   --chain_id P \
+#   --batch_size 64 \
+#   --num_workers 8 \
+#   --epochs 300 \
+#   --d_model 256 \
+#   --nhead 8 \
+#   --num_layers 6 \
+#   --dim_feedforward 1024 \
+#   --dropout 0.1 \
+#   --lr 1e-4 \
+#   --weight_decay 1e-4 \
+#   --project "Peptide decoder" \
+#   --group "len9_high_energy_synth" \
+#   --name "high_energy_synth_decoder"
+python amino/train_peptide_decoder.py \
+  --data_path dataset/synth/high_energy_5_lj1000_iqr/full_peptides/processed/peptides_len9_synth_200k.pt \
+  --zip_path dataset/pdb.zip \
+  --template_path dataset/template_full_aa.pdb \
+  --chain_id P \
+  --batch_size 64 \
+  --num_workers 8 \
+  --epochs 300 \
+  --d_model 256 \
+  --nhead 8 \
+  --num_layers 6 \
+  --dim_feedforward 1024 \
+  --dropout 0.1 \
+  --lr 1e-4 \
+  --weight_decay 1e-4 \
+  --project "Peptide decoder" \
+  --group "len9_high_energy_synth_lj1000_iqr" \
+  --name "high_energy_synth_lj1000_iqr_decoder"

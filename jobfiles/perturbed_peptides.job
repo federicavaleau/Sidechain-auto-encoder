@@ -1,0 +1,80 @@
+#!/bin/bash
+
+#SBATCH --partition=gpu_h100
+#SBATCH --gpus=1
+#SBATCH --job-name=perturbed_peptides
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=48:00:00
+#SBATCH --array=0-1
+#SBATCH --output=jobfiles/slurms/perturbed_peptides_%A_%a.out
+
+set -euo pipefail
+
+module purge
+export PYTHONNOUSERSITE=1
+export PIP_USER=0
+
+module load 2023
+module load IPython/8.14.0-GCCcore-12.3.0
+module load PyTorch/2.1.2-foss-2023a-CUDA-12.1.1
+module load scikit-learn/1.3.1-gfbf-2023a
+module load matplotlib/3.7.2-gfbf-2023a
+
+cd "$HOME/Sidechain-auto-encoder"
+source sidechain/bin/activate
+
+# These can be overridden at submission time with:
+# sbatch --export=ALL,NOISE_DEG=5,NUM_SAMPLES=2000 jobfiles/perturbed_peptides.job
+NOISE_DEG="${NOISE_DEG:-10}"
+NUM_SAMPLES="${NUM_SAMPLES:-2000}"
+STEPS="${STEPS:-200}"
+LR="${LR:-0.001}"
+SEED="${SEED:-42}"
+
+if [[ "${SLURM_ARRAY_TASK_ID}" -eq 0 ]]; then
+  DATASET_LABEL="pdb"
+  SOURCE_DATA="dataset/full_peptides/processed/peptides_len9_tokens.pt"
+  DECODER_CKPT="checkpoints/full_peptides/decoder/20260617143923893094/best_epoch=284-val_rmsd=0.1298.ckpt"
+  ENERGY_CKPT="checkpoints/full_peptides/energy_predictor/20260617143751675455/best_epoch=284-val_loss=0.0987.ckpt"
+else
+  DATASET_LABEL="synth_lj1000_iqr"
+  SOURCE_DATA="dataset/synth/high_energy_5_lj1000_iqr/full_peptides/processed/peptides_len9_synth_200k.pt"
+  DECODER_CKPT="checkpoints/full_peptides/decoder/20260617143539541804/best_epoch=293-val_rmsd=0.1405.ckpt"
+  ENERGY_CKPT="checkpoints/full_peptides/energy_predictor/20260617143730040335/best_epoch=286-val_loss=0.2163.ckpt"
+fi
+
+PERTURBED_DATA="dataset/perturbed/${DATASET_LABEL}_len9_noise${NOISE_DEG}_seed${SEED}.pt"
+OUTPUT_DIR="pdbs/low_energy/perturbed_initialization/${DATASET_LABEL}/noise${NOISE_DEG}_lr${LR}_steps${STEPS}_job${SLURM_ARRAY_JOB_ID}"
+
+echo "Dataset: ${DATASET_LABEL}"
+echo "Source data: ${SOURCE_DATA}"
+echo "Perturbed data: ${PERTURBED_DATA}"
+echo "Output: ${OUTPUT_DIR}"
+echo "Noise: ${NOISE_DEG} degrees"
+echo "Samples: ${NUM_SAMPLES}; LR: ${LR}; steps: ${STEPS}"
+
+python amino/data/create_perturbed_peptide_initializations.py \
+  --input_path "${SOURCE_DATA}" \
+  --output_path "${PERTURBED_DATA}" \
+  --num_samples "${NUM_SAMPLES}" \
+  --noise_deg "${NOISE_DEG}" \
+  --seed "${SEED}"
+
+python amino/sampling/sample_low_energy_peptides.py \
+  --data_path "${PERTURBED_DATA}" \
+  --energy_checkpoint "${ENERGY_CKPT}" \
+  --decoder_checkpoint "${DECODER_CKPT}" \
+  --template_path dataset/template_full_aa.pdb \
+  --num_samples "${NUM_SAMPLES}" \
+  --steps "${STEPS}" \
+  --lr "${LR}" \
+  --init_mode dataset \
+  --seed "${SEED}" \
+  --save_every "${STEPS}" \
+  --output_dir "${OUTPUT_DIR}" \
+  --evaluate_openmm \
+  --clash_weight 100 \
+  --clash_frequency 10 \
+  --clash_cutoff 2.0 \
+  --clash_tau 0.1
