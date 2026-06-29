@@ -64,6 +64,48 @@ def extract_atom_order(pdb_file):
     return residue_atom_order
 
 
+def extract_residue_type_atom_order(pdb_file):
+    """Build one canonical atom order per residue type from the first occurrence.
+
+    This is for peptide-style templates that may contain the same residue type
+    multiple times. Unlike extract_atom_order(), it does not concatenate atoms
+    across every occurrence of that residue name in the whole template.
+    """
+    residue_atom_order = {}
+    current_residue_key = None
+    current_residue_name = None
+    current_atoms = []
+
+    def flush_current():
+        if current_residue_name is None:
+            return
+        if current_residue_name not in residue_atom_order:
+            residue_atom_order[current_residue_name] = current_atoms.copy()
+
+    with open(pdb_file, "r", encoding="utf-8") as file:
+        for line in file:
+            if not (line.startswith("ATOM") or line.startswith("HETATM")):
+                continue
+
+            atom_name = line[12:16].strip()
+            residue_name = line[17:20].strip()
+            chain_id = line[21].strip()
+            residue_id = line[22:27].strip()
+            residue_key = (chain_id, residue_id, residue_name)
+
+            if residue_key != current_residue_key:
+                flush_current()
+                current_residue_key = residue_key
+                current_residue_name = residue_name
+                current_atoms = []
+
+            if atom_name not in current_atoms:
+                current_atoms.append(atom_name)
+
+    flush_current()
+    return residue_atom_order
+
+
 def get_phi_psi(backbones):
     """
     backbones: (batch_size, n_atoms, 3) where n_atoms = num_residues * 4

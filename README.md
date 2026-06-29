@@ -321,8 +321,7 @@ Main models:
 
 ```text
 amino/models/PeptideEnergyPredictor.py      Predicts peptide-level LJ, Coulomb, torsion terms
-amino/models/PeptideCoordinateDecoder.py    Transformer-encoder coordinate regressor
-amino/models/PeptideTransformer.py          Denoising torsion-token transformer; kept for reference
+amino/models/PeptideCoordinateDecoder.py    Coordinate regressor used to decode torsion-token features
 ```
 
 ### Dataset processing
